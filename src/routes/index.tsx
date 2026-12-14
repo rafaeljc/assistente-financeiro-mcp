@@ -1,23 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { AssistenteFinanceiro } from "@/components/chat/AssistenteFinanceiro";
+
+const DESCRICAO =
+  "Demonstração educacional: chat para consultar contas, saldos e transações fictícias da Plaid Sandbox.";
+
+// Sem og:image: a hospedagem injeta a prévia social do projeto.
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Assistente Financeiro · Demonstração" },
+      { name: "description", content: DESCRICAO },
+      { property: "og:title", content: "Assistente Financeiro · Demonstração" },
+      { property: "og:description", content: DESCRICAO },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+  return <AssistenteFinanceiro />;
 }

@@ -1,0 +1,296 @@
+{
+  "meta": {
+    "fonte": "Plaid Sandbox",
+    "endpoints": [
+      "POST https://sandbox.plaid.com/accounts/get",
+      "POST https://sandbox.plaid.com/transactions/get"
+    ],
+    "periodo_consultado": {
+      "inicio": "2026-09-16",
+      "fim": "2026-12-14"
+    },
+    "data_referencia": "2026-12-14",
+    "moeda": "USD",
+    "aviso": "dados fictícios",
+    "convencao_sinal": "Na Plaid, valor positivo é saída de dinheiro da conta e negativo é entrada."
+  },
+  "contas": [
+    {
+      "id": "conta-checking",
+      "nome": "Plaid Checking",
+      "tipo": "depository",
+      "subtipo": "checking",
+      "saldo_atual": 110,
+      "disponivel": 100,
+      "limite": null,
+      "moeda": "USD"
+    },
+    {
+      "id": "conta-saving",
+      "nome": "Plaid Saving",
+      "tipo": "depository",
+      "subtipo": "savings",
+      "saldo_atual": 210,
+      "disponivel": 200,
+      "limite": null,
+      "moeda": "USD"
+    },
+    {
+      "id": "conta-credit-card",
+      "nome": "Plaid Credit Card",
+      "tipo": "credit",
+      "subtipo": "credit card",
+      "saldo_atual": 410,
+      "disponivel": null,
+      "limite": 2000,
+      "moeda": "USD"
+    },
+    {
+      "id": "conta-business-credit-card",
+      "nome": "Plaid Business Credit Card",
+      "tipo": "credit",
+      "subtipo": "credit card",
+      "saldo_atual": 5020,
+      "disponivel": 4980,
+      "limite": 10000,
+      "moeda": "USD"
+    }
+  ],
+  "transacoes": [
+    {
+      "id": "tx-001",
+      "data": "2026-12-10",
+      "descricao": "CREDIT CARD 3333 PAYMENT *//",
+      "valor": 25,
+      "categoria": "LOAN_PAYMENTS",
+      "conta": "conta-saving",
+      "pending": false
+    },
+    {
+      "id": "tx-002",
+      "data": "2026-12-10",
+      "descricao": "Uber",
+      "valor": 5.4,
+      "categoria": "TRANSPORTATION",
+      "conta": "conta-checking",
+      "pending": false
+    },
+    {
+      "id": "tx-003",
+      "data": "2026-12-08",
+      "descricao": "Touchstone Climbing",
+      "valor": 78.5,
+      "categoria": "PERSONAL_CARE",
+      "conta": "conta-credit-card",
+      "pending": false
+    },
+    {
+      "id": "tx-004",
+      "data": "2026-12-08",
+      "descricao": "United Airlines",
+      "valor": -500,
+      "categoria": "TRAVEL",
+      "conta": "conta-checking",
+      "pending": false
+    },
+    {
+      "id": "tx-005",
+      "data": "2026-12-07",
+      "descricao": "McDonald's",
+      "valor": 12,
+      "categoria": "FOOD_AND_DRINK",
+      "conta": "conta-checking",
+      "pending": false
+    },
+    {
+      "id": "tx-006",
+      "data": "2026-12-07",
+      "descricao": "Starbucks",
+      "valor": 4.33,
+      "categoria": "FOOD_AND_DRINK",
+      "conta": "conta-checking",
+      "pending": false
+    },
+    {
+      "id": "tx-007",
+      "data": "2026-12-06",
+      "descricao": "FUN",
+      "valor": 89.4,
+      "categoria": "GENERAL_MERCHANDISE",
+      "conta": "conta-checking",
+      "pending": false
+    },
+    {
+      "id": "tx-008",
+      "data": "2026-12-05",
+      "descricao": "INTRST PYMNT",
+      "valor": -4.22,
+      "categoria": "TRANSFER_IN",
+      "conta": "conta-saving",
+      "pending": false
+    },
+    {
+      "id": "tx-009",
+      "data": "2026-11-25",
+      "descricao": "United Airlines",
+      "valor": 500,
+      "categoria": "TRAVEL",
+      "conta": "conta-credit-card",
+      "pending": false
+    },
+    {
+      "id": "tx-010",
+      "data": "2026-11-23",
+      "descricao": "Uber",
+      "valor": 6.33,
+      "categoria": "TRANSPORTATION",
+      "conta": "conta-checking",
+      "pending": false
+    },
+    {
+      "id": "tx-011",
+      "data": "2026-11-20",
+      "descricao": "Tectra Inc",
+      "valor": 500,
+      "categoria": "RENT_AND_UTILITIES",
+      "conta": "conta-credit-card",
+      "pending": false
+    },
+    {
+      "id": "tx-012",
+      "data": "2026-11-19",
+      "descricao": "AUTOMATIC PAYMENT - THANK",
+      "valor": 2078.5,
+      "categoria": "LOAN_PAYMENTS",
+      "conta": "conta-credit-card",
+      "pending": false
+    },
+    {
+      "id": "tx-013",
+      "data": "2026-11-19",
+      "descricao": "KFC",
+      "valor": 500,
+      "categoria": "FOOD_AND_DRINK",
+      "conta": "conta-credit-card",
+      "pending": false
+    },
+    {
+      "id": "tx-014",
+      "data": "2026-11-10",
+      "descricao": "CREDIT CARD 3333 PAYMENT *//",
+      "valor": 25,
+      "categoria": "LOAN_PAYMENTS",
+      "conta": "conta-saving",
+      "pending": false
+    },
+    {
+      "id": "tx-015",
+      "data": "2026-11-08",
+      "descricao": "Touchstone Climbing",
+      "valor": 78.5,
+      "categoria": "PERSONAL_CARE",
+      "conta": "conta-credit-card",
+      "pending": false
+    },
+    {
+      "id": "tx-016",
+      "data": "2026-11-06",
+      "descricao": "FUN",
+      "valor": 89.4,
+      "categoria": "GENERAL_MERCHANDISE",
+      "conta": "conta-checking",
+      "pending": false
+    },
+    {
+      "id": "tx-017",
+      "data": "2026-11-05",
+      "descricao": "INTRST PYMNT",
+      "valor": -4.22,
+      "categoria": "TRANSFER_IN",
+      "conta": "conta-saving",
+      "pending": false
+    },
+    {
+      "id": "tx-018",
+      "data": "2026-10-21",
+      "descricao": "Tectra Inc",
+      "valor": 500,
+      "categoria": "RENT_AND_UTILITIES",
+      "conta": "conta-credit-card",
+      "pending": false
+    },
+    {
+      "id": "tx-019",
+      "data": "2026-10-09",
+      "descricao": "Touchstone Climbing",
+      "valor": 78.5,
+      "categoria": "PERSONAL_CARE",
+      "conta": "conta-credit-card",
+      "pending": false
+    },
+    {
+      "id": "tx-020",
+      "data": "2026-10-07",
+      "descricao": "FUN",
+      "valor": 89.4,
+      "categoria": "GENERAL_MERCHANDISE",
+      "conta": "conta-checking",
+      "pending": false
+    }
+  ],
+  "resumo": {
+    "quantidade_transacoes": 20,
+    "quantidade_pendentes": 0,
+    "total_saidas": 4660.26,
+    "total_entradas": 508.44,
+    "soma_valores_sinal_original": 4151.82,
+    "por_categoria": {
+      "FOOD_AND_DRINK": {
+        "registros": 3,
+        "soma_valores": 516.33
+      },
+      "GENERAL_MERCHANDISE": {
+        "registros": 3,
+        "soma_valores": 268.2
+      },
+      "LOAN_PAYMENTS": {
+        "registros": 3,
+        "soma_valores": 2128.5
+      },
+      "PERSONAL_CARE": {
+        "registros": 3,
+        "soma_valores": 235.5
+      },
+      "RENT_AND_UTILITIES": {
+        "registros": 2,
+        "soma_valores": 1000.0
+      },
+      "TRANSFER_IN": {
+        "registros": 2,
+        "soma_valores": -8.44
+      },
+      "TRANSPORTATION": {
+        "registros": 2,
+        "soma_valores": 11.73
+      },
+      "TRAVEL": {
+        "registros": 2,
+        "soma_valores": 0.0
+      }
+    },
+    "por_conta": {
+      "conta-checking": {
+        "registros": 8,
+        "soma_valores": -203.74
+      },
+      "conta-credit-card": {
+        "registros": 8,
+        "soma_valores": 4314.0
+      },
+      "conta-saving": {
+        "registros": 4,
+        "soma_valores": 41.56
+      }
+    }
+  }
+}
