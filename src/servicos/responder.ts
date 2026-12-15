@@ -25,6 +25,15 @@ import {
 import { interpretar, type Interpretacao } from "./interpretador";
 import { FIM_PERIODO, INICIO_PERIODO } from "./referencia";
 
+/** De onde vêm os dados e qual janela de datas eles cobrem. As regras de cálculo são as mesmas. */
+export interface Contexto {
+  origem: "local" | "ao_vivo";
+  inicio: string;
+  fim: string;
+}
+
+export const CONTEXTO_LOCAL: Contexto = { origem: "local", inicio: INICIO_PERIODO, fim: FIM_PERIODO };
+
 export type Tom = "disponivel" | "divida" | "limite";
 
 export interface Celula {
@@ -149,25 +158,34 @@ function notaPendentes(resumo: Resumo): Bloco[] {
   ];
 }
 
-function vazio(recorte: Recorte): Resposta {
+function vazio(recorte: Recorte, ctx: Contexto): Resposta {
   return {
-    texto: "Não encontrei transações na amostra para este filtro.",
+    texto:
+      ctx.origem === "local"
+        ? "Não encontrei transações na amostra para este filtro."
+        : "Não encontrei transações na Plaid Sandbox para este filtro.",
     blocos: [{ tipo: "vazio", texto: `Nenhum registro. ${recorte.contexto}` }],
     sugestoes: false,
   };
 }
 
-function periodoIndisponivel(): Resposta {
+function periodoIndisponivel(ctx: Contexto): Resposta {
   return {
-    texto: `A amostra só cobre o período de ${formatarPeriodo(INICIO_PERIODO, FIM_PERIODO)}. Não tenho registros fora dele, então não posso responder sobre o período pedido. Você pode perguntar por setembro, outubro, novembro, dezembro ou pelos últimos N dias (até 90).`,
+    texto:
+      ctx.origem === "local"
+        ? `A amostra só cobre o período de ${formatarPeriodo(ctx.inicio, ctx.fim)}. Não tenho registros fora dele, então não posso responder sobre o período pedido. Você pode perguntar por setembro, outubro, novembro, dezembro ou pelos últimos N dias (até 90).`
+        : `A consulta ao vivo cobre só os últimos 90 dias, de ${formatarPeriodo(ctx.inicio, ctx.fim)}. Não posso responder sobre o período pedido. Você pode perguntar por datas dentro desse intervalo ou pelos últimos N dias (até 90).`,
     blocos: [],
     sugestoes: true,
   };
 }
 
-function responderContas(contas: Conta[]): Resposta {
+function responderContas(contas: Conta[], ctx: Contexto): Resposta {
   return {
-    texto: `A amostra tem ${plural(contas.length, "conta", "contas")}.`,
+    texto:
+      ctx.origem === "local"
+        ? `A amostra tem ${plural(contas.length, "conta", "contas")}.`
+        : `A Plaid Sandbox retornou ${plural(contas.length, "conta", "contas")}.`,
     blocos: [
       {
         tipo: "tabela",
@@ -184,9 +202,14 @@ function responderContas(contas: Conta[]): Resposta {
   };
 }
 
-function responderSaldos(contas: Conta[], contaId: string | null, introducao?: string): Resposta {
+function responderSaldos(
+  contas: Conta[],
+  contaId: string | null,
+  ctx: Contexto,
+  introducao?: string,
+): Resposta {
   const escolhidas = contaId ? contas.filter((conta) => conta.id === contaId) : contas;
-  const texto = `Saldo atual e disponível de ${plural(escolhidas.length, "conta", "contas")}, na data de referência ${formatarData(FIM_PERIODO)}.`;
+  const texto = `Saldo atual e disponível de ${plural(escolhidas.length, "conta", "contas")}, na data de referência ${formatarData(ctx.fim)}.`;
   return {
     texto: introducao ? `${introducao}\n${texto}` : texto,
     blocos: [
@@ -258,8 +281,8 @@ function responderSeparacao(contas: Conta[]): Resposta {
   };
 }
 
-function responderLista(recorte: Recorte, contas: Conta[], limite?: number): Resposta {
-  if (recorte.transacoes.length === 0) return vazio(recorte);
+function responderLista(recorte: Recorte, contas: Conta[], ctx: Contexto, limite?: number): Resposta {
+  if (recorte.transacoes.length === 0) return vazio(recorte, ctx);
   const mostradas = limite ? recorte.transacoes.slice(0, limite) : recorte.transacoes;
   const resumo = resumir(mostradas);
   const texto = limite
@@ -283,8 +306,8 @@ function responderLista(recorte: Recorte, contas: Conta[], limite?: number): Res
   };
 }
 
-function responderResumo(recorte: Recorte): Resposta {
-  if (recorte.transacoes.length === 0) return vazio(recorte);
+function responderResumo(recorte: Recorte, ctx: Contexto): Resposta {
+  if (recorte.transacoes.length === 0) return vazio(recorte, ctx);
   const r = resumir(recorte.transacoes);
   const blocos: Bloco[] = [
     {
@@ -346,8 +369,13 @@ function responderResumo(recorte: Recorte): Resposta {
   };
 }
 
-function responderGastos(recorte: Recorte, contas: Conta[], categorias: string[]): Resposta {
-  if (recorte.transacoes.length === 0) return vazio(recorte);
+function responderGastos(
+  recorte: Recorte,
+  contas: Conta[],
+  categorias: string[],
+  ctx: Contexto,
+): Resposta {
+  if (recorte.transacoes.length === 0) return vazio(recorte, ctx);
   const periodo = `de ${formatarPeriodo(recorte.inicio, recorte.fim)}`;
 
   if (categorias.length === 0) {
@@ -418,20 +446,39 @@ function montarRecorte(i: Interpretacao, contas: Conta[], transacoes: Transacao[
 
 /** Único ponto de entrada da interface: da pergunta à resposta, só com os dados da fonte. */
 export async function responder(pergunta: string, fonte: FonteDados): Promise<Resposta> {
-  const i = interpretar(pergunta);
+  return responderInterpretado(interpretar(pergunta), fonte, CONTEXTO_LOCAL);
+}
+
+/** Mesmas regras para a amostra local e para a consulta ao vivo: só mudam a fonte e a janela. */
+export async function responderInterpretado(
+  i: Interpretacao,
+  fonte: FonteDados,
+  ctx: Contexto,
+): Promise<Resposta> {
+  const local = ctx.origem === "local";
 
   if (i.intencao === "nao_suportada") {
     return {
-      texto:
-        "Não faço pagamentos, transferências, Pix, boletos, saques, investimentos nem contratação de crédito. Este assistente só lê dados fictícios de uma amostra. Posso ajudar com estas consultas:",
+      texto: local
+        ? "Não faço pagamentos, transferências, Pix, boletos, saques, investimentos nem contratação de crédito. Este assistente só lê dados fictícios de uma amostra. Posso ajudar com estas consultas:"
+        : "Não faço pagamentos, transferências, Pix, boletos, saques, investimentos nem contratação de crédito, e não mostro chaves nem dados internos. Este assistente só lê dados fictícios da Plaid Sandbox. Posso ajudar com estas consultas:",
       blocos: [],
       sugestoes: true,
     };
   }
   if (i.intencao === "nao_entendida") {
     return {
+      texto: local
+        ? "Não consegui relacionar sua pergunta aos dados da amostra. Respondo por palavras-chave, sem inteligência artificial, sobre contas, saldos, transações e gastos por categoria. Tente uma destas:"
+        : "Não consegui relacionar sua pergunta às consultas disponíveis. Respondo sobre contas, saldos, transações e gastos por categoria. Tente uma destas:",
+      blocos: [],
+      sugestoes: true,
+    };
+  }
+  if (i.intencao === "conversao" && !local) {
+    return {
       texto:
-        "Não consegui relacionar sua pergunta aos dados da amostra. Respondo por palavras-chave, sem inteligência artificial, sobre contas, saldos, transações e gastos por categoria. Tente uma destas:",
+        "Não converto para reais: os valores ficam em dólar (USD), como vieram da Plaid Sandbox, e não tenho cotação. Posso ajudar com estas consultas:",
       blocos: [],
       sugestoes: true,
     };
@@ -444,21 +491,22 @@ export async function responder(pergunta: string, fonte: FonteDados): Promise<Re
       return responderSaldos(
         contas,
         i.contaId,
+        ctx,
         "Não converto para reais: os valores ficam em dólar (USD), como vieram da Plaid Sandbox, e não tenho cotação.",
       );
     case "separacao":
       return responderSeparacao(contas);
     case "saldos":
-      return responderSaldos(contas, i.contaId);
+      return responderSaldos(contas, i.contaId, ctx);
     case "contas":
-      return responderContas(contas);
+      return responderContas(contas, ctx);
     default: {
       const recorte = montarRecorte(i, contas, transacoes);
-      if (!recorte) return periodoIndisponivel();
-      if (i.intencao === "ultimas") return responderLista(recorte, contas, 5);
-      if (i.intencao === "gastos") return responderGastos(recorte, contas, i.categorias);
-      if (i.intencao === "resumo") return responderResumo(recorte);
-      return responderLista(recorte, contas);
+      if (!recorte) return periodoIndisponivel(ctx);
+      if (i.intencao === "ultimas") return responderLista(recorte, contas, ctx, 5);
+      if (i.intencao === "gastos") return responderGastos(recorte, contas, i.categorias, ctx);
+      if (i.intencao === "resumo") return responderResumo(recorte, ctx);
+      return responderLista(recorte, contas, ctx);
     }
   }
 }

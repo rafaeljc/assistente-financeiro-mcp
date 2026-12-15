@@ -1,4 +1,4 @@
-// Contrato da fonte de dados. A Etapa 2 troca apenas a implementação (FonteLocal -> backend).
+// Contrato da fonte de dados: FonteLocal (amostra) e FonteRemota (backend) são intercambiáveis.
 
 export interface Conta {
   id: string;
@@ -24,6 +24,14 @@ export interface Transacao {
 export interface FonteDados {
   obterContas(): Promise<Conta[]>;
   obterTransacoes(): Promise<Transacao[]>;
+}
+
+/** Fonte sobre dados já carregados (usada pelo servidor depois de consultar a Plaid). */
+export function fonteDe(contas: Conta[], transacoes: Transacao[]): FonteDados {
+  return {
+    obterContas: () => Promise.resolve(contas),
+    obterTransacoes: () => Promise.resolve(transacoes),
+  };
 }
 
 export class ErroFonteDados extends Error {
