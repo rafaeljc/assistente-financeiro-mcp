@@ -1,9 +1,32 @@
-// Histórico no armazenamento local: só perguntas e respostas em texto, nunca dados brutos.
-// Ao reabrir uma conversa, as respostas são recalculadas a partir da amostra.
+// Histórico no armazenamento local: só perguntas, respostas em texto e a etiqueta do modo.
+// Nunca dados brutos. Ao reabrir, respostas locais são recalculadas a partir da amostra;
+// respostas ao vivo voltam só como texto (uma nova consulta só acontece se o usuário pedir).
 
 export interface MensagemGuardada {
   pergunta: string;
   resposta: string;
+  modo?: "ao_vivo" | "local";
+  aviso?: string;
+  detalhe?: string;
+}
+
+const CHAVE_VISITANTE = "assistente-financeiro:visitante";
+
+/** Identificador aleatório do navegador, sem relação com dados financeiros. */
+export function idDoVisitante(): string {
+  const novo = () =>
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  try {
+    const guardado = window.localStorage.getItem(CHAVE_VISITANTE);
+    if (guardado && /^[A-Za-z0-9_-]{1,64}$/.test(guardado)) return guardado;
+    const id = novo();
+    window.localStorage.setItem(CHAVE_VISITANTE, id);
+    return id;
+  } catch {
+    return novo();
+  }
 }
 
 export interface Conversa {
