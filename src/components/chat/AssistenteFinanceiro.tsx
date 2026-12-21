@@ -3,15 +3,34 @@ import { History, Plus, SendHorizontal, Trash2 } from "lucide-react";
 
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { atender, ROTULO_MODO, type Atendimento, type Modo } from "@/servicos/assistente";
 import { FonteLocal } from "@/servicos/fonte-local";
 import type { FonteDados } from "@/servicos/fonte-dados";
-import { lerConversas, salvarConversas, type Conversa } from "@/servicos/historico";
+import { FonteRemota } from "@/servicos/fonte-remota";
+import {
+  idDoVisitante,
+  lerConversas,
+  salvarConversas,
+  type Conversa,
+  type MensagemGuardada,
+} from "@/servicos/historico";
 import { responder, SUGESTOES, type Resposta } from "@/servicos/responder";
 
 import { Blocos } from "./Blocos";
 
-// Etapa 2: trocar apenas esta fonte por uma que consulte o backend.
+// A amostra local é o fallback; a fonte remota consulta o backend (criada só no navegador).
 const fonte: FonteDados = new FonteLocal();
+let remota: FonteRemota | null = null;
+
+function fonteRemota(): FonteRemota {
+  remota ??= new FonteRemota(idDoVisitante());
+  return remota;
+}
+
+const FAIXAS: Record<Modo, string> = {
+  ao_vivo: "Plaid Sandbox ao vivo · Dados fictícios · Item de demonstração compartilhado por todos os visitantes",
+  local: "Demonstração local · Dados fictícios · amostra de 14/12/2026",
+};
 
 const ATRASO_MS = 400;
 const ERRO_AMOSTRA =
@@ -24,6 +43,9 @@ interface Item {
   pergunta: string;
   estado: "carregando" | "pronta" | "erro";
   resposta?: Resposta;
+  modo?: Modo;
+  aviso?: string;
+  detalhe?: string;
 }
 
 function novoId(): string {
@@ -34,12 +56,47 @@ function novoId(): string {
 
 const esperar = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-async function calcular(pergunta: string): Promise<Resposta | null> {
+async function calcular(pergunta: string): Promise<Atendimento | null> {
   try {
-    return await responder(pergunta, fonte);
+    return await atender(pergunta, fonte, fonteRemota());
   } catch {
     return null;
   }
+}
+
+/** Ao reabrir: resposta local é recalculada da amostra; resposta ao vivo volta só como texto guardado. */
+async function reabrir(mensagem: MensagemGuardada): Promise<Atendimento | null> {
+  if (mensagem.modo === "ao_vivo") {
+    return {
+      modo: "ao_vivo",
+      resposta: { texto: mensagem.resposta, blocos: [], sugestoes: false },
+      detalhe: mensagem.detalhe
+        ? `${mensagem.detalhe} · Resposta guardada; pergunte de novo para consultar outra vez`
+        : "Resposta guardada; pergunte de novo para consultar outra vez",
+    };
+  }
+  try {
+    return {
+      modo: "local",
+      resposta: await responder(mensagem.pergunta, fonte),
+      ...(mensagem.aviso ? { aviso: mensagem.aviso } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function comAtendimento(item: Item, a: Atendimento | null): Item {
+  if (!a) return { id: item.id, pergunta: item.pergunta, estado: "erro" };
+  return {
+    id: item.id,
+    pergunta: item.pergunta,
+    estado: "pronta",
+    resposta: a.resposta,
+    modo: a.modo,
+    ...(a.aviso ? { aviso: a.aviso } : {}),
+    ...(a.detalhe ? { detalhe: a.detalhe } : {}),
+  };
 }
 
 function Monograma() {
@@ -165,6 +222,8 @@ export function AssistenteFinanceiro() {
   const [rascunho, setRascunho] = useState("");
   const [aviso, setAviso] = useState<string | null>(null);
   const [gavetaAberta, setGavetaAberta] = useState(false);
+  // Começa em "Demonstração local" e só muda depois de uma resposta ao vivo bem-sucedida.
+  const [modo, setModo] = useState<Modo>("local");
 
   const conversasRef = useRef<Conversa[]>([]);
   const ativaRef = useRef<string | null>(null);
@@ -201,13 +260,22 @@ export function AssistenteFinanceiro() {
   }, []);
 
   const registrar = useCallback(
-    (conversaId: string, pergunta: string, resposta: string) => {
+    (conversaId: string, pergunta: string, a: Atendimento | null) => {
+      const mensagem: MensagemGuardada = a
+        ? {
+            pergunta,
+            resposta: a.resposta.texto,
+            modo: a.modo,
+            ...(a.aviso ? { aviso: a.aviso } : {}),
+            ...(a.detalhe ? { detalhe: a.detalhe } : {}),
+          }
+        : { pergunta, resposta: ERRO_AMOSTRA, modo: "local" };
       const existente = conversasRef.current.find((conversa) => conversa.id === conversaId);
       if (existente) {
         guardar(
           conversasRef.current.map((conversa) =>
             conversa.id === conversaId
-              ? { ...conversa, mensagens: [...conversa.mensagens, { pergunta, resposta }] }
+              ? { ...conversa, mensagens: [...conversa.mensagens, mensagem] }
               : conversa,
           ),
         );
@@ -217,7 +285,7 @@ export function AssistenteFinanceiro() {
             id: conversaId,
             titulo: pergunta,
             criadaEm: new Date().toISOString(),
-            mensagens: [{ pergunta, resposta }],
+            mensagens: [mensagem],
           },
           ...conversasRef.current,
         ]);
@@ -239,17 +307,10 @@ export function AssistenteFinanceiro() {
 
       // Atraso curto e fixo só para o indicador de carregamento aparecer.
       const [resposta] = await Promise.all([calcular(pergunta), esperar(ATRASO_MS)]);
-      registrar(conversaId, pergunta, resposta ? resposta.texto : ERRO_AMOSTRA);
+      registrar(conversaId, pergunta, resposta);
+      if (resposta) setModo(resposta.modo);
       if (ativaRef.current !== conversaId) return;
-      setItens((atuais) =>
-        atuais.map((item) =>
-          item.id !== id
-            ? item
-            : resposta
-              ? { ...item, estado: "pronta", resposta }
-              : { ...item, estado: "erro" },
-        ),
-      );
+      setItens((atuais) => atuais.map((item) => (item.id !== id ? item : comAtendimento(item, resposta))));
     },
     [ocupado, registrar],
   );
@@ -260,16 +321,9 @@ export function AssistenteFinanceiro() {
       atuais.map((item) => (item.id === id ? { id, pergunta, estado: "carregando" } : item)),
     );
     const [resposta] = await Promise.all([calcular(pergunta), esperar(ATRASO_MS)]);
+    if (resposta) setModo(resposta.modo);
     if (ativaRef.current !== conversaId) return;
-    setItens((atuais) =>
-      atuais.map((item) =>
-        item.id !== id
-          ? item
-          : resposta
-            ? { ...item, estado: "pronta", resposta }
-            : { ...item, estado: "erro" },
-      ),
-    );
+    setItens((atuais) => atuais.map((item) => (item.id !== id ? item : comAtendimento(item, resposta))));
   }, []);
 
   const novaConversa = useCallback(() => {
@@ -280,7 +334,7 @@ export function AssistenteFinanceiro() {
     campoRef.current?.focus();
   }, []);
 
-  // Só o texto fica guardado: ao reabrir, as respostas são recalculadas a partir da amostra.
+  // Só o texto fica guardado. Reabrir nunca dispara consulta ao vivo.
   const abrir = useCallback(async (id: string) => {
     const conversa = conversasRef.current.find((c) => c.id === id);
     if (!conversa) return;
@@ -293,14 +347,9 @@ export function AssistenteFinanceiro() {
       estado: "carregando",
     }));
     setItens(base);
-    const respostas = await Promise.all(base.map((item) => calcular(item.pergunta)));
+    const respostas = await Promise.all(conversa.mensagens.map(reabrir));
     if (ativaRef.current !== id) return;
-    setItens(
-      base.map((item, indice) => {
-        const resposta = respostas[indice];
-        return resposta ? { ...item, estado: "pronta", resposta } : { ...item, estado: "erro" };
-      }),
-    );
+    setItens(base.map((item, indice) => comAtendimento(item, respostas[indice] ?? null)));
   }, []);
 
   const excluir = useCallback(
@@ -340,7 +389,7 @@ export function AssistenteFinanceiro() {
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
       <p className="shrink-0 bg-muted px-3 py-1.5 text-center text-xs text-foreground">
-        Demonstração · Dados fictícios · Plaid Sandbox · referência 14/12/2026
+        {FAIXAS[modo]}
       </p>
 
       <header className="flex shrink-0 items-center gap-3 bg-primary px-3 py-3 text-primary-foreground sm:px-5">
@@ -348,6 +397,12 @@ export function AssistenteFinanceiro() {
         <h1 className="min-w-0 flex-1 truncate text-base font-semibold sm:text-lg">
           Assistente Financeiro
         </h1>
+        <span
+          data-testid="modo-atual"
+          className="shrink-0 rounded-full border border-primary-foreground/30 px-2.5 py-1 text-xs"
+        >
+          {ROTULO_MODO[modo]}
+        </span>
         <button
           type="button"
           onClick={() => setGavetaAberta(true)}
@@ -417,7 +472,7 @@ export function AssistenteFinanceiro() {
                           <span className="size-1.5 animate-pulse rounded-full bg-secondary [animation-delay:150ms]" />
                           <span className="size-1.5 animate-pulse rounded-full bg-secondary [animation-delay:300ms]" />
                         </span>
-                        Consultando a amostra local
+                        Consultando os dados
                       </p>
                     ) : item.estado === "erro" || !item.resposta ? (
                       <div role="alert" className="space-y-3">
@@ -432,6 +487,11 @@ export function AssistenteFinanceiro() {
                       </div>
                     ) : (
                       <div className="space-y-4">
+                        {item.aviso ? (
+                          <p className="rounded-lg border border-dashed px-3 py-2 text-sm leading-relaxed text-muted-foreground">
+                            {item.aviso}
+                          </p>
+                        ) : null}
                         <p className="leading-relaxed whitespace-pre-line">{item.resposta.texto}</p>
                         {item.resposta.blocos.length > 0 ? (
                           <Blocos blocos={item.resposta.blocos} />
@@ -439,6 +499,10 @@ export function AssistenteFinanceiro() {
                         {item.resposta.sugestoes ? (
                           <Sugestoes aoEscolher={(t) => void enviar(t)} desativado={ocupado} />
                         ) : null}
+                        <p data-testid="etiqueta-modo" className="text-xs text-muted-foreground">
+                          {ROTULO_MODO[item.modo ?? "local"]}
+                          {item.detalhe ? ` · ${item.detalhe}` : ""}
+                        </p>
                       </div>
                     )}
                   </BalaoAssistente>

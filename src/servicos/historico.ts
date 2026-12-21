@@ -53,7 +53,12 @@ function ehConversa(valor: unknown): valor is Conversa {
         typeof m === "object" &&
         m !== null &&
         typeof (m as Record<string, unknown>)["pergunta"] === "string" &&
-        typeof (m as Record<string, unknown>)["resposta"] === "string",
+        typeof (m as Record<string, unknown>)["resposta"] === "string" &&
+        ["ao_vivo", "local", undefined].includes(
+          (m as Record<string, unknown>)["modo"] as string | undefined,
+        ) &&
+        ["string", "undefined"].includes(typeof (m as Record<string, unknown>)["aviso"]) &&
+        ["string", "undefined"].includes(typeof (m as Record<string, unknown>)["detalhe"]),
     )
   );
 }
