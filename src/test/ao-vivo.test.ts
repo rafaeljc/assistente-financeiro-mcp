@@ -257,6 +257,22 @@ describe("fallback local no navegador", () => {
     expect((await atender("saldo", local, rede)).aviso).toBe(MENSAGENS_FALLBACK.ia_indisponivel);
   });
 
+  it("depois de 20 s sem resposta usa a amostra local", async () => {
+    reiniciarBloqueio();
+    vi.useFakeTimers();
+    try {
+      const remota = new FonteRemota("visitante", (_url, opcoes) => new Promise((_resolve, reject) => {
+        opcoes.signal?.addEventListener("abort", () => reject(new Error("cancelada")));
+      }));
+      const pedido = atender("saldo", local, remota);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect((await pedido).modo).toBe("local");
+      expect((await pedido).aviso).toBe(MENSAGENS_FALLBACK.ia_indisponivel);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("depois de um 429 usa só o local até tentar_depois_em", async () => {
     reiniciarBloqueio();
     const ate = new Date(10_000).toISOString();

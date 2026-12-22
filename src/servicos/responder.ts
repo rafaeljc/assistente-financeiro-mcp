@@ -217,14 +217,16 @@ function responderSaldos(
       {
         tipo: "nota",
         texto:
-          "Em cartões, o saldo atual é dívida e não dinheiro disponível. O crédito não usado só aparece quando a fonte informa; ele não é calculado aqui.",
+          ctx.origem === "local"
+            ? "Em cartões, o saldo atual é dívida e não dinheiro disponível. O crédito não usado só aparece quando a fonte informa; ele não é calculado aqui."
+            : "Em cartões e empréstimos, o saldo atual é dívida e não dinheiro disponível. O crédito não usado só aparece quando a fonte informa; ele não é calculado aqui.",
       },
     ],
     sugestoes: false,
   };
 }
 
-function responderSeparacao(contas: Conta[]): Resposta {
+function responderSeparacao(contas: Conta[], ctx: Contexto): Resposta {
   const s = separar(contas);
   const nomes = s.contasDisponivel.map((conta) => conta.nome).join(", ");
   return {
@@ -244,13 +246,13 @@ function responderSeparacao(contas: Conta[]): Resposta {
             rotulo: "Dívidas",
             valor: formatarDolar(s.dividasCentavos),
             tom: "divida",
-            detalhe: "Saldo devedor dos cartões",
+            detalhe: ctx.origem === "local" ? "Saldo devedor dos cartões" : "Saldo devedor dos cartões e empréstimos",
           },
           {
             rotulo: "Limites",
             valor: formatarDolar(s.limitesCentavos),
             tom: "limite",
-            detalhe: "Limite total dos cartões",
+            detalhe: ctx.origem === "local" ? "Limite total dos cartões" : "Limites informados pela fonte",
           },
         ],
       },
@@ -495,7 +497,7 @@ export async function responderInterpretado(
         "Não converto para reais: os valores ficam em dólar (USD), como vieram da Plaid Sandbox, e não tenho cotação.",
       );
     case "separacao":
-      return responderSeparacao(contas);
+      return responderSeparacao(contas, ctx);
     case "saldos":
       return responderSaldos(contas, i.contaId, ctx);
     case "contas":
