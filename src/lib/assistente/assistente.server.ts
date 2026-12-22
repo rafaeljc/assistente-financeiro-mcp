@@ -8,7 +8,7 @@ import {
   type RespostaAoVivo,
   type ResultadoAoVivo,
 } from "@/servicos/ao-vivo";
-import { filtrar } from "@/servicos/calculos";
+import { filtrar, resumir, separar, gastoDaCategoria } from "@/servicos/calculos";
 import { fonteDe, type Conta, type Transacao } from "@/servicos/fonte-dados";
 import { formatarData } from "@/servicos/formatacao";
 import { responderInterpretado, type Contexto } from "@/servicos/responder";
@@ -100,6 +100,12 @@ export async function processarPergunta(pergunta: string, deps: DependenciasFlux
       periodo_disponivel: periodoDisponivel,
       janela,
       avisos,
+      totais: endpoint !== null && endpoint !== ENDPOINT_CONTAS ? resumir(transacoes) : null,
+      separacao: endpoint === ENDPOINT_CONTAS ? separar(contas) : null,
+      gastos:
+        ia.intencao === "gasto_categoria" && ia.categoria
+          ? [gastoDaCategoria(transacoes, ia.categoria)]
+          : [],
     };
 
     const padrao = await responderInterpretado(

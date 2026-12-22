@@ -169,13 +169,16 @@ describe("paridade com a Etapa 1 (amostra local no servidor)", () => {
     if (s.status !== 200) return;
     expect(s.corpo).toMatchObject({ modo: "ao_vivo", endpoint: "/transactions/get", quantidade_registros: 20, periodo: { inicio: "2026-09-16", fim: HOJE } });
     expect(s.corpo.texto).toBe("Alimentação: você gastou US$ 516,33 em 3 transações confirmadas, de 16/09/2026 a 14/12/2026.");
+    expect(s.corpo.resultado.gastos[0]?.gasto).toEqual({ centavos: 51633, registros: 3 });
   });
 
   it("resumo e separação dão os valores esperados", async () => {
     const resumo = await processarPergunta("x", deps({ ...base, intencao: "resumo_movimentacoes" }));
     expect(resumo.status === 200 && resumo.corpo.texto).toContain("consumo US$ 2.531,76 (14)");
+    expect(resumo.status === 200 && resumo.corpo.resultado.totais?.consumo).toEqual({ centavos: 253176, registros: 14 });
     const sep = await processarPergunta("x", deps({ ...base, intencao: "disponivel_dividas_limites" }));
     expect(sep.status === 200 && sep.corpo.endpoint).toBe("/accounts/get");
+    expect(sep.status === 200 && sep.corpo.resultado.separacao?.dividasCentavos).toBe(543000);
     const local = await atender("quanto devo", new FonteLocal(), null);
     expect(JSON.stringify(local.resposta.blocos)).toContain("US$ 5.430,00");
   });

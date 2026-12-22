@@ -233,7 +233,11 @@ export async function buscarTransacoes(
     const lote = Array.isArray(dados["transactions"]) ? dados["transactions"] : [];
     brutas.push(...lote);
     const total = numeroOuNulo(dados["total_transactions"]) ?? brutas.length;
-    if (lote.length === 0 || brutas.length >= total) break;
+    if (brutas.length >= total) break;
+    // Nunca devolver um conjunto incompleto como se fosse a consulta inteira.
+    if (lote.length === 0 || pagina === MAXIMO_PAGINAS - 1) {
+      throw new ErroPlaid("plaid_indisponivel", "PAGINACAO_INCOMPLETA");
+    }
   }
   return { contas: contas.contas, transacoes: normalizarTransacoes(brutas, contas.idCurto) };
 }

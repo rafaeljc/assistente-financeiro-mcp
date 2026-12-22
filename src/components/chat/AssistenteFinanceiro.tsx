@@ -394,15 +394,12 @@ export function AssistenteFinanceiro() {
 
       <header className="flex shrink-0 items-center gap-3 bg-primary px-3 py-3 text-primary-foreground sm:px-5">
         <Monograma />
-        <h1 className="min-w-0 flex-1 truncate text-base font-semibold sm:text-lg">
-          Assistente Financeiro
-        </h1>
-        <span
-          data-testid="modo-atual"
-          className="shrink-0 rounded-full border border-primary-foreground/30 px-2.5 py-1 text-xs"
-        >
-          {ROTULO_MODO[modo]}
-        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-base font-semibold sm:text-lg">Assistente Financeiro</h1>
+          <span data-testid="modo-atual" className="text-xs">
+            {ROTULO_MODO[modo]}
+          </span>
+        </div>
         <button
           type="button"
           onClick={() => setGavetaAberta(true)}
@@ -524,6 +521,7 @@ export function AssistenteFinanceiro() {
                 id="mensagem"
                 ref={campoRef}
                 rows={1}
+                maxLength={500}
                 value={rascunho}
                 onChange={(evento) => setRascunho(evento.target.value)}
                 onKeyDown={aoTeclar}

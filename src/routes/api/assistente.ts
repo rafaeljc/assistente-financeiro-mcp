@@ -20,6 +20,11 @@ export const Route = createFileRoute("/api/assistente")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        // Este endereço atende só o aplicativo; rejeita chamadas de outras páginas.
+        const origem = request.headers.get("origin");
+        if (origem && origem !== new URL(request.url).origin) {
+          return Response.json({ motivo: "pergunta_invalida" }, { status: 403, headers: SEM_CACHE });
+        }
         let corpo: unknown = null;
         try {
           const texto = await request.text();

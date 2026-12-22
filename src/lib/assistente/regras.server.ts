@@ -201,6 +201,10 @@ export function textoConfere(texto: string, permitidos: NumerosPermitidos, obrig
   const limpo = texto.trim();
   if (limpo.length === 0 || limpo.length > 700) return false;
   if (/\p{Extended_Pictographic}/u.test(limpo)) return false;
+  if (/recomend|aconselh|sugir|sugest|previs|provavel|deveria|economiz|invista|poupar/i.test(limpo)) return false;
+  const semNumeros = limpo.replace(VALOR, " ").replace(DATA, " ");
+  // De 1 a 3 frases; pontos que separam milhares não contam como fim de frase.
+  if ((semNumeros.match(/[.!?]+(?=\s|$)/g) ?? []).length > 3) return false;
   // Qualquer cifra fora do formato "US$ 1.234,56" (por exemplo "R$ 10" ou "$ 5.20") é recusada.
   const semValores = limpo.replace(VALOR, " ");
   if (/[$€£%]|\bUSD\b|\breais\b/i.test(semValores)) return false;

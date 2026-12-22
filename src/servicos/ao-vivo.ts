@@ -1,5 +1,6 @@
 // Contrato entre o navegador e o backend do modo ao vivo. Sem segredos nem identificadores da Plaid.
 import type { Conta, Transacao } from "./fonte-dados";
+import type { GastoCategoria, Resumo, Separacao } from "./calculos";
 import type { Intencao, Interpretacao } from "./interpretador";
 
 export const INTENCOES_AO_VIVO = [
@@ -97,6 +98,10 @@ export interface ResultadoAoVivo {
   /** Janela máxima da consulta: os últimos 90 dias, incluindo hoje. */
   janela: PeriodoIso;
   avisos: string[];
+  /** Totais calculados pelo código do servidor, nunca pela IA. */
+  totais: Resumo | null;
+  separacao: Separacao | null;
+  gastos: GastoCategoria[];
 }
 
 export interface RespostaAoVivo {
